@@ -822,6 +822,17 @@ internal.help_tags = function(opts)
           end
 
           actions.close(prompt_bufnr)
+          -- tags of plugins not yet loaded by lazy.nvim are listed above, but `:help` only searches
+          -- the runtimepath, so load the plugin owning the help file first
+          local lazy_config = package.loaded["lazy.core.config"]
+          if lazy_config and lazy_config.spec and selection.filename then
+            for _, plugin in pairs(lazy_config.spec.plugins) do
+              if not plugin._.loaded and plugin.dir and vim.startswith(selection.filename, plugin.dir .. "/") then
+                require("lazy").load { plugins = { plugin.name } }
+                break
+              end
+            end
+          end
           if cmd == "default" or cmd == "horizontal" then
             vim.cmd("help " .. selection.value)
           elseif cmd == "vertical" then
